@@ -1,6 +1,6 @@
 use std::{sync::Arc, task::Poll, time::Duration};
 
-use log::debug;
+use log::{debug, error};
 use rustls::{ClientConfig, pki_types::ServerName};
 use rustls_platform_verifier::ConfigVerifierExt;
 use tokio::{
@@ -56,7 +56,11 @@ impl Connection {
         }?;
         if self.tls {
             debug!("Connecting TLS to {}:{}", addr.0, addr.1);
-            let config = ClientConfig::with_platform_verifier();
+            // Since rustls-platform-verifier 0.7 this yields a Result.
+            let config = ClientConfig::with_platform_verifier().map_err(|e| {
+                error!("Platform verifier: {e}");
+                Error::Conversion("TLS configuration")
+            })?;
             let connector = TlsConnector::from(Arc::new(config));
             let name = addr.0.clone();
             let dnsname = ServerName::try_from(name)?;

@@ -77,7 +77,11 @@ impl ReadBuffer {
         if self.buf.remaining_mut() < self.min_read {
             self.buf.reserve(self.min_read);
         }
-        read.read_buf(&mut self.buf).await?;
+        let n = read.read_buf(&mut self.buf).await?;
+        if n == 0 {
+            // A zero-length read means the peer closed the connection.
+            return Err(Error::NotConnected);
+        }
         Ok(())
     }
 }
